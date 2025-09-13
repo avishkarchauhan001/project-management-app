@@ -1,0 +1,50 @@
+import { Request, Response } from 'express';
+import { PrismaClient } from '@prisma/client';
+import { validationResult } from 'express-validator';
+
+const prisma = new PrismaClient();
+
+export const createProject = async (req: Request, res: Response) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ success: false, errors: errors.array() });
+  }
+
+  const { name, description, teamId, priority = 'MEDIUM', status = 'NOT_STARTED' } = req.body;
+  const createdById = (req as any).user.userId;
+
+  try {
+    // Check if user is in the team
+    const teamMember = await prisma.teamMember.findFirst({
+      where: { teamId, userId: createdById },
+    });
+    if (!teamMember) return res.status(403).json({ success: false, message: 'Not authorized in this team' });
+
+    const project = await prisma.project.create({
+      data: { name, description, teamId, createdById, priority, status },
+    });
+
+    // Add creator as manager
+    await prisma.projectMember.create({
+      data: { projectId: project.id, userId: createdById, role: 'MANAGER' },
+    });
+
+    res.status(201).json({ success: true, data: project });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+export const getProjects = async (req: Request, res: Response) => {
+  const userId = (req as any).user.userId;
+
+  try {
+    const projects = await prisma.project.findMany({
+      where: { projectMembers: { some: { userId } } },
+      include: { tasks: true, projectMembers: true, team: true },
+    });
+    res.json({ success: true, data: projects });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};

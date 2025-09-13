@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import dotenv from 'dotenv';
 import authRoutes from './routes/auth.routes';
 import teamRoutes from './routes/team.routes';
+import projectRoutes from './routes/project.routes';
 dotenv.config();
 
 const app = express();
@@ -23,3 +24,4 @@ app.listen(PORT, () => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/teams', teamRoutes);
+app.use('/api/projects', projectRoutes);
