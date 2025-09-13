@@ -5,6 +5,7 @@ import {
   updateTask, deleteTask          // <-- new handlers
 } from '../controllers/task.controller';
 import { authenticate } from '../middleware/auth.middleware';
+import { attachFile } from '../controllers/task.controller';
 
 const router = Router();
 
@@ -37,3 +38,4 @@ router.delete('/:id', authenticate, [
 ], deleteTask);
 
 export default router;
+router.post('/:id/attach', authenticate, attachFile);

@@ -2,6 +2,9 @@ import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { validationResult } from 'express-validator';
 import { isProjectManager } from '../utils/authorization';
+import multer from 'multer';
+import cloudinary from '../config/cloudinary';
+
 const prisma = new PrismaClient();
 
 /* ─────────────────────────  createTask  ───────────────────────── */
@@ -140,3 +143,59 @@ export const deleteTask = async (req: Request, res: Response) => {
     return res.status(500).json({ success: false, message: 'Server error' });
   }
 };
+
+
+
+const storage = multer.memoryStorage();
+const upload = multer({ storage });
+
+export const attachFile = [
+  upload.single('file'),
+  async (req: Request, res: Response) => {
+    const { id } = req.params;
+    const userId = (req as any).user.userId;
+
+    const task = await prisma.task.findUnique({ where: { id } });
+    if (!task) return res.status(404).json({ success: false, message: 'Task not found' });
+
+    const manager = await isProjectManager(userId, task.projectId);
+    const creator = task.createdById === userId;
+    if (!manager && !creator) {
+      return res.status(403).json({ success: false, message: 'Not authorized' });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: 'No file uploaded' });
+    }
+
+    // Upload to Cloudinary
+    const result: any = await new Promise((resolve, reject) => {
+      const stream = cloudinary.uploader.upload_stream((error, result) => {
+        if (error) return reject(error);
+        resolve(result);
+      });
+      stream.end((req.file as Express.Multer.File).buffer);
+
+    });
+
+    // Create new TaskAttachment record
+    const attachment = await prisma.taskAttachment.create({
+      data: {
+        fileName: req.file.originalname,
+        filePath: result.secure_url,
+        fileSize: req.file.size,
+        mimeType: req.file.mimetype,
+        taskId: id,
+        uploadedById: userId,
+      },
+    });
+
+    // Optionally fetch updated task with attachments
+    const updatedTask = await prisma.task.findUnique({
+      where: { id },
+      include: { attachments: true },
+    });
+
+    return res.json({ success: true, data: updatedTask });
+  }
+];
