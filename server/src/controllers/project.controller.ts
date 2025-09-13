@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { validationResult } from 'express-validator';
-
+import { isProjectManager } from '../utils/authorization';
 const prisma = new PrismaClient();
 
 export const createProject = async (req: Request, res: Response) => {
@@ -46,5 +46,42 @@ export const getProjects = async (req: Request, res: Response) => {
     res.json({ success: true, data: projects });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+export const updateProject = async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const userId = (req as any).user.userId;
+
+  if (!(await isProjectManager(userId, id))) {
+    return res.status(403).json({ success: false, message: 'Not authorized' });
+  }
+
+  try {
+    const project = await prisma.project.update({
+      where: { id },
+      data: req.body, // validate fields in route
+    });
+    return res.json({ success: true, data: project });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+/* ───────── DELETE /api/projects/:id ───────── */
+export const deleteProject = async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const userId = (req as any).user.userId;
+
+  if (!(await isProjectManager(userId, id))) {
+    return res.status(403).json({ success: false, message: 'Not authorized' });
+  }
+
+  try {
+    await prisma.project.delete({ where: { id } });
+    return res.json({ success: true, message: 'Project deleted' });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ success: false, message: 'Server error' });
   }
 };

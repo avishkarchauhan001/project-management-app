@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { validationResult } from 'express-validator';
-
+import { isProjectManager } from '../utils/authorization';
 const prisma = new PrismaClient();
 
 /* ─────────────────────────  createTask  ───────────────────────── */
@@ -83,6 +83,58 @@ export const getTasks = async (req: Request, res: Response) => {
     });
 
     return res.json({ success: true, data: tasks });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+/* PATCH /api/tasks/:id — creator OR project manager */
+export const updateTask = async (req: Request, res: Response) => {
+  const { id }  = req.params;
+  const userId  = (req as any).user.userId;
+
+  /* optional body-field validation results */
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ success: false, errors: errors.array() });
+  }
+
+  try {
+    const task = await prisma.task.findUnique({ where: { id } });
+    if (!task) return res.status(404).json({ success: false, message: 'Task not found' });
+
+    const manager = await isProjectManager(userId, task.projectId);
+    const creator = task.createdById === userId;
+    if (!manager && !creator) {
+      return res.status(403).json({ success: false, message: 'Not authorized' });
+    }
+
+    const updated = await prisma.task.update({ where: { id }, data: req.body });
+    return res.json({ success: true, data: updated });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+/* DELETE /api/tasks/:id — creator OR project manager */
+export const deleteTask = async (req: Request, res: Response) => {
+  const { id }  = req.params;
+  const userId  = (req as any).user.userId;
+
+  try {
+    const task = await prisma.task.findUnique({ where: { id } });
+    if (!task) return res.status(404).json({ success: false, message: 'Task not found' });
+
+    const manager = await isProjectManager(userId, task.projectId);
+    const creator = task.createdById === userId;
+    if (!manager && !creator) {
+      return res.status(403).json({ success: false, message: 'Not authorized' });
+    }
+
+    await prisma.task.delete({ where: { id } });
+    return res.json({ success: true, message: 'Task deleted' });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ success: false, message: 'Server error' });
