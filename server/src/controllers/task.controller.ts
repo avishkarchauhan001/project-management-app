@@ -7,7 +7,7 @@ import cloudinary from '../config/cloudinary';
 
 const prisma = new PrismaClient();
 
-/* ─────────────────────────  createTask  ───────────────────────── */
+/* ─────────────────────────  createTask  ────────────────────────── */
 export const createTask = async (req: Request, res: Response) => {
   /* 1️⃣  validate input -------------------------------------------------- */
   const errors = validationResult(req);
@@ -55,6 +55,9 @@ export const createTask = async (req: Request, res: Response) => {
       },
     });
 
+    /* 5️⃣  Emit Socket.io event for real-time update --------------------- */
+    req.app.get('io').emit('newTask', task);
+
     return res.status(201).json({ success: true, data: task });
   } catch (err) {
     console.error(err);
@@ -62,7 +65,7 @@ export const createTask = async (req: Request, res: Response) => {
   }
 };
 
-/* ───────────────────────────  getTasks  ────────────────────────── */
+/* ───────────────────────────  getTasks  ─────────────────────────── */
 export const getTasks = async (req: Request, res: Response) => {
   const userId = (req as any).user.userId;
 
@@ -144,8 +147,6 @@ export const deleteTask = async (req: Request, res: Response) => {
   }
 };
 
-
-
 const storage = multer.memoryStorage();
 const upload = multer({ storage });
 
@@ -175,7 +176,6 @@ export const attachFile = [
         resolve(result);
       });
       stream.end((req.file as Express.Multer.File).buffer);
-
     });
 
     // Create new TaskAttachment record

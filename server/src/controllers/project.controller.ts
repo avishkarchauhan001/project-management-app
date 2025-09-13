@@ -85,3 +85,10 @@ export const deleteProject = async (req: Request, res: Response) => {
     return res.status(500).json({ success: false, message: 'Server error' });
   }
 };
+export const assignRole = async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const { userId, role } = req.body;
+  // Logic to update role using Prisma
+  // e.g., await prisma.projectMember.update({ where: { projectId_userId: { projectId: id, userId } }, data: { role } });
+  res.json({ success: true });
+};

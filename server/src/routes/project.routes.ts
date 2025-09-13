@@ -21,7 +21,7 @@ import { Router } from 'express';
 import { body, param } from 'express-validator';
 import {
   createProject, getProjects,
-  updateProject, deleteProject,
+  updateProject, deleteProject, assignRole
 } from '../controllers/project.controller';
 import { authenticate } from '../middleware/auth.middleware';
 
@@ -45,5 +45,6 @@ router.patch('/:id', authenticate, [
 
 /* DELETE /api/projects/:id  (only MANAGER) */
 router.delete('/:id', authenticate, [param('id').isUUID()], deleteProject);
+router.post('/:id/roles', authenticate, assignRole); // New endpoint
 
 export default router;
