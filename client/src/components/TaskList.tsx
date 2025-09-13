@@ -1,8 +1,17 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 
+type Task = {
+  id: string;
+  title: string;
+  status: string;
+  // add other fields if needed
+};
+
+
 const TaskList = () => {
-  const [tasks, setTasks] = useState<any[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]);
+
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
