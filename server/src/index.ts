@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import dotenv from 'dotenv';
 import authRoutes from './routes/auth.routes';
+import teamRoutes from './routes/team.routes';
 dotenv.config();
 
 const app = express();
@@ -21,4 +22,4 @@ app.listen(PORT, () => {
 });
 
 app.use('/api/auth', authRoutes);
-
+app.use('/api/teams', teamRoutes);
